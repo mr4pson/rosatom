@@ -1,0 +1,43 @@
+{
+  "name": "rosatom-test-ng",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test",
+    "generate:api": "ng-openapi -i http://localhost:3000/api-json -o ./src/app/api"
+  },
+  "private": true,
+  "dependencies": {
+    "@angular/cdk": "^22",
+    "@angular/animations": "^22",
+    "@angular/common": "^22",
+    "@angular/compiler": "^22",
+    "@angular/core": "^22",
+    "@angular/forms": "^22",
+    "@angular/platform-browser": "^22",
+    "@angular/platform-browser-dynamic": "^22",
+    "@angular/router": "^22",
+    "@primeuix/themes": "^3.0.0",
+    "primeicons": "^7.0.0",
+    "primeng": "^22.0.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.8.1"
+  },
+  "devDependencies": {
+    "@angular-devkit/build-angular": "^22",
+    "@angular/cli": "^22",
+    "@angular/compiler-cli": "^22",
+    "@types/jasmine": "~5.1.0",
+    "jasmine-core": "~5.6.0",
+    "karma": "~6.4.0",
+    "karma-chrome-launcher": "~3.2.0",
+    "karma-coverage": "~2.2.0",
+    "karma-jasmine": "~5.1.0",
+    "karma-jasmine-html-reporter": "~2.1.0",
+    "ng-openapi": "^0.3.0",
+    "typescript": "~6.0.0"
+  }
+}

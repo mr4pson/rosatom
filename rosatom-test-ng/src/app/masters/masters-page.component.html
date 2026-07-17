@@ -1,0 +1,310 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Документы</h1>
+    <p>
+      Master-Detail: документы и их спецификации. Сумма документа рассчитывается
+      автоматически.
+    </p>
+  </header>
+
+  <p-card>
+    <p-toolbar>
+      <ng-template #start>
+        <span class="toolbar-title">Список документов</span>
+      </ng-template>
+      <ng-template #end>
+        <button pButton (click)="openCreateMaster()">
+          <i class="pi pi-plus"></i>
+          <span>Добавить документ</span>
+        </button>
+      </ng-template>
+    </p-toolbar>
+
+    <p-table
+      [value]="store.masters()"
+      dataKey="id"
+      selectionMode="single"
+      [selection]="selectedRow()"
+      (onRowSelect)="onSelectMaster($event.data)"
+      [loading]="store.loadingList()"
+      [paginator]="store.masters().length > 10"
+      [rows]="10"
+      [rowHover]="true"
+      styleClass="p-datatable-sm"
+    >
+      <ng-template #header>
+        <tr>
+          <th style="width: 16rem">Номер</th>
+          <th style="width: 12rem">Дата</th>
+          <th class="align-right" style="width: 12rem">Сумма</th>
+          <th>Примечание</th>
+          <th style="width: 8rem"></th>
+        </tr>
+      </ng-template>
+
+      <ng-template #body let-master>
+        <tr [pSelectableRow]="master">
+          <td>
+            <span class="doc-number">{{ master.number }}</span>
+          </td>
+          <td>{{ formatDate(master.date) }}</td>
+          <td class="align-right mono">{{ formatMoney(master.amount) }}</td>
+          <td class="muted">{{ master.note || "—" }}</td>
+          <td>
+            <div class="row-actions">
+              <button
+                pButton
+                severity="secondary"
+                [text]="true"
+                pTooltip="Редактировать"
+                (click)="openEditMaster(master, $event)"
+              >
+                <i class="pi pi-pencil"></i>
+              </button>
+              <button
+                pButton
+                severity="danger"
+                [text]="true"
+                pTooltip="Удалить"
+                (click)="confirmDeleteMaster(master, $event)"
+              >
+                <i class="pi pi-trash"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="5" class="empty">
+            Документов пока нет. Добавьте первый.
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </p-card>
+
+  <p-card styleClass="detail-card">
+    @if (store.current(); as master) {
+      <p-toolbar>
+        <ng-template #start>
+          <div class="detail-head">
+            <span class="toolbar-title"
+              >Спецификации — «{{ master.number }}»</span
+            >
+            <p-tag
+              [value]="
+                'Сумма документа: ' + formatMoney(store.currentAmount()) + ' ₽'
+              "
+              severity="info"
+            />
+          </div>
+        </ng-template>
+        <ng-template #end>
+          <button pButton (click)="openCreateDetail()">
+            <i class="pi pi-plus"></i>
+            <span>Добавить спецификацию</span>
+          </button>
+        </ng-template>
+      </p-toolbar>
+
+      <p-table
+        [value]="store.details()"
+        dataKey="id"
+        [loading]="store.loadingDetail()"
+        styleClass="p-datatable-sm"
+      >
+        <ng-template #header>
+          <tr>
+            <th>Наименование</th>
+            <th class="align-right" style="width: 14rem">Сумма</th>
+            <th style="width: 8rem"></th>
+          </tr>
+        </ng-template>
+
+        <ng-template #body let-detail>
+          <tr>
+            <td>{{ detail.name }}</td>
+            <td class="align-right mono">{{ formatMoney(detail.amount) }}</td>
+            <td>
+              <div class="row-actions">
+                <button
+                  pButton
+                  severity="secondary"
+                  [text]="true"
+                  pTooltip="Редактировать"
+                  (click)="openEditDetail(detail)"
+                >
+                  <i class="pi pi-pencil"></i>
+                </button>
+                <button
+                  pButton
+                  severity="danger"
+                  [text]="true"
+                  pTooltip="Удалить"
+                  (click)="confirmDeleteDetail(detail, $event)"
+                >
+                  <i class="pi pi-trash"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+
+        <ng-template #footer>
+          <tr>
+            <td class="align-right"><strong>Итого</strong></td>
+            <td class="align-right mono">
+              <strong>{{ formatMoney(store.currentAmount()) }}</strong>
+            </td>
+            <td></td>
+          </tr>
+        </ng-template>
+
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="3" class="empty">В документе нет спецификаций.</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    } @else {
+      <div class="placeholder">
+        <i class="pi pi-arrow-up"></i>
+        <p>Выберите документ выше, чтобы увидеть его спецификации.</p>
+      </div>
+    }
+  </p-card>
+</div>
+
+<p-dialog
+  [visible]="docDialogVisible()"
+  (visibleChange)="docDialogVisible.set($event)"
+  [modal]="true"
+  [style]="{ width: '32rem' }"
+  [header]="editingDocId() ? 'Редактирование документа' : 'Новый документ'"
+>
+  <form [formGroup]="docForm" class="dialog-form" (ngSubmit)="saveMaster()">
+    <div class="field">
+      <label for="doc-number">Номер *</label>
+      <input
+        id="doc-number"
+        type="text"
+        pInputText
+        formControlName="number"
+        placeholder="например, DOC-001"
+      />
+      @if (docForm.controls.number.invalid && docForm.controls.number.touched) {
+        <small class="error">Введите номер (до 64 символов)</small>
+      }
+    </div>
+
+    <div class="field">
+      <label for="doc-date">Дата *</label>
+      <p-datepicker
+        inputId="doc-date"
+        formControlName="date"
+        dateFormat="dd.mm.yy"
+        [showIcon]="true"
+        appendTo="body"
+      />
+      @if (docForm.controls.date.invalid && docForm.controls.date.touched) {
+        <small class="error">Укажите дату</small>
+      }
+    </div>
+
+    <div class="field">
+      <label for="doc-note">Примечание</label>
+      <textarea
+        id="doc-note"
+        pTextarea
+        rows="3"
+        formControlName="note"
+        placeholder="необязательно"
+      ></textarea>
+    </div>
+
+    @if (editingDocId()) {
+      <div class="field">
+        <label>Сумма (рассчитывается автоматически)</label>
+        <div class="readonly-amount mono">
+          {{ formatMoney(store.currentAmount()) }} ₽
+        </div>
+      </div>
+    }
+  </form>
+
+  <ng-template #footer>
+    <button
+      pButton
+      severity="secondary"
+      [text]="true"
+      (click)="docDialogVisible.set(false)"
+    >
+      <span>Отмена</span>
+    </button>
+    <button pButton [loading]="store.saving()" (click)="saveMaster()">
+      <i class="pi pi-check"></i>
+      <span>Сохранить</span>
+    </button>
+  </ng-template>
+</p-dialog>
+
+<p-dialog
+  [visible]="specDialogVisible()"
+  (visibleChange)="specDialogVisible.set($event)"
+  [modal]="true"
+  [style]="{ width: '30rem' }"
+  [header]="
+    editingSpecId() ? 'Редактирование спецификации' : 'Новая спецификация'
+  "
+>
+  <form [formGroup]="specForm" class="dialog-form" (ngSubmit)="saveDetail()">
+    <div class="field">
+      <label for="spec-name">Наименование *</label>
+      <input
+        id="spec-name"
+        type="text"
+        pInputText
+        formControlName="name"
+        placeholder="например, Товар А"
+      />
+      @if (specForm.controls.name.invalid && specForm.controls.name.touched) {
+        <small class="error">Введите наименование (до 255 символов)</small>
+      }
+    </div>
+
+    <div class="field">
+      <label for="spec-amount">Сумма *</label>
+      <p-inputnumber
+        inputId="spec-amount"
+        formControlName="amount"
+        mode="decimal"
+        [minFractionDigits]="2"
+        [maxFractionDigits]="2"
+        [min]="0"
+        [showButtons]="false"
+      />
+      @if (
+        specForm.controls.amount.invalid && specForm.controls.amount.touched
+      ) {
+        <small class="error">Введите сумму (не меньше 0)</small>
+      }
+    </div>
+  </form>
+
+  <ng-template #footer>
+    <button
+      pButton
+      severity="secondary"
+      [text]="true"
+      (click)="specDialogVisible.set(false)"
+    >
+      <span>Отмена</span>
+    </button>
+    <button pButton [loading]="store.saving()" (click)="saveDetail()">
+      <i class="pi pi-check"></i>
+      <span>Сохранить</span>
+    </button>
+  </ng-template>
+</p-dialog>
